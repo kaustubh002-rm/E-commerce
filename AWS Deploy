@@ -1,0 +1,124 @@
+STEP 1: BACKEND EC2 SETUP
+1️⃣ Connect EC2
+ssh -i key.pem ubuntu@BACKEND_IP
+2️⃣ Install dependencies
+sudo apt update
+sudo apt install nodejs npm git -y
+3️⃣ Clone repo
+git clone https://github.com/YOUR_USERNAME/ecommerce.git
+cd ecommerce/backend
+4️⃣ Install backend packages
+npm install
+5️⃣ Setup environment
+nano .env
+
+Add:
+
+MONGO_URI=your_mongodb_atlas_uri
+6️⃣ Fix server for EC2
+
+Make sure in server.js:
+
+app.listen(5000, "0.0.0.0", () => {
+  console.log("Backend running");
+});
+7️⃣ Run backend
+node server.js
+🔐 8️⃣ Open security group (IMPORTANT)
+
+In Amazon Web Services EC2 Backend
+
+Add:
+
+Port: 5000
+Source: 0.0.0.0/0
+🧪 Test backend
+
+Open:
+
+http://BACKEND_IP:5000/api/products
+
+
+➡️➡️Frontend:
+🟢 STEP 2: FRONTEND EC2 SETUP
+1️⃣ Connect EC2
+ssh -i key.pem ubuntu@FRONTEND_IP
+2️⃣ Install Nginx
+sudo apt update
+sudo apt install nginx -y
+3️⃣ Clone repo
+git clone https://github.com/YOUR_USERNAME/ecommerce.git
+cd ecommerce/frontend
+4️⃣ Build frontend (React case)
+npm install
+npm run build
+5️⃣ Copy build to Nginx
+sudo cp -r build/* /var/www/html/
+🔁 STEP 3: CONNECT FRONTEND → BACKEND
+👉 Edit frontend API
+
+If React:
+
+❌ OLD:
+const API = "http://localhost:5000/api";
+✅ NEW:
+const API = "http://BACKEND_IP:5000/api";
+OR (BETTER WAY ⭐)
+
+Use reverse proxy:
+
+const API = "/api";
+🔁 STEP 4: NGINX CONFIG (IMPORTANT)
+
+On frontend EC2:
+
+sudo nano /etc/nginx/sites-available/default
+👇👇replace
+
+Replace with:
+
+server {
+    listen 80;
+
+    root /var/www/html;
+    index index.html;
+
+    location / {
+        try_files $uri /index.html;
+    }
+
+    location /api {
+        proxy_pass http://BACKEND_IP:5000;
+        proxy_set_header Host $host;
+    }
+}
+🔄 Restart nginx
+sudo systemctl restart nginx
+🔐 STEP 5: FRONTEND SECURITY GROUP
+
+Allow:
+
+Port 80 → 0.0.0.0/0
+🌐 FINAL OUTPUT
+
+Open:
+
+http://FRONTEND_IP
+
+
+if error
+
+Build again
+npm run build
+
+👉 Now it will create:
+
+build/
+📍 STEP  Copy to Nginx
+sudo cp -r build/* /var/www/html/
+
+Restart Nginx
+sudo systemctl restart nginx
+
+Open:
+http://FRONTEND_EC2_IP
